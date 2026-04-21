@@ -40,6 +40,18 @@ function RootLayoutNav() {
         name="contact/[id]"
         options={{ title: "Contact" }}
       />
+      <Stack.Screen
+        name="journal/new"
+        options={{ presentation: "modal", title: "Journal Entry" }}
+      />
+      <Stack.Screen
+        name="journal/[id]"
+        options={{ title: "Journal Entry" }}
+      />
+      <Stack.Screen
+        name="ledger/[accountId]"
+        options={{ title: "General Ledger" }}
+      />
     </Stack>
   );
 }

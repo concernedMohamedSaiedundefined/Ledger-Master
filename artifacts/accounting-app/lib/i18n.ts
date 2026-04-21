@@ -93,6 +93,16 @@ export const T = {
   exchangeRate: { en: "Exchange Rate", ar: "سعر الصرف" },
   perBase: { en: "per 1 base", ar: "لكل 1 من الأساسية" },
   trialBalance: { en: "Trial Balance", ar: "ميزان المراجعة" },
+  ledger: { en: "General Ledger", ar: "الأستاذ العام" },
+  newJournal: { en: "New Journal Entry", ar: "قيد يومية جديد" },
+  description: { en: "Description", ar: "الوصف" },
+  account: { en: "Account", ar: "الحساب" },
+  notBalanced: { en: "Debits and credits must match", ar: "يجب توازن المدين والدائن" },
+  manual: { en: "Manual", ar: "يدوي" },
+  auto: { en: "Auto", ar: "تلقائي" },
+  selectAccount: { en: "Select account", ar: "اختر حساباً" },
+  runningBalance: { en: "Balance", ar: "الرصيد" },
+  difference: { en: "Difference", ar: "الفرق" },
 };
 
 export function t(k: keyof typeof T, lang: Lang): string {

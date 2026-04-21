@@ -23,6 +23,8 @@ import type {
   Contact,
   Invoice,
   InvoiceItem,
+  JournalEntry,
+  JournalLine,
   Payment,
   Settings,
 } from "@/lib/types";
@@ -61,6 +63,16 @@ interface AppCtx {
     date: string,
     note?: string,
   ) => Promise<void>;
+  // journals
+  saveJournal: (j: {
+    id?: string;
+    date: string;
+    description: string;
+    currency: string;
+    fxRate: number;
+    lines: JournalLine[];
+  }) => Promise<JournalEntry>;
+  deleteJournal: (id: string) => Promise<void>;
   // settings
   updateSettings: (s: Partial<Settings>) => Promise<void>;
   resetData: () => Promise<void>;
@@ -309,6 +321,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [data, persist],
   );
 
+  const saveJournal = useCallback(
+    async (j: {
+      id?: string;
+      date: string;
+      description: string;
+      currency: string;
+      fxRate: number;
+      lines: JournalLine[];
+    }) => {
+      const totalDr = j.lines.reduce((s, l) => s + (l.debit || 0), 0);
+      const totalCr = j.lines.reduce((s, l) => s + (l.credit || 0), 0);
+      if (Math.abs(totalDr - totalCr) > 0.01)
+        throw new Error("Journal entry not balanced");
+      const entry: JournalEntry = {
+        id: j.id ?? uid(),
+        date: j.date,
+        refType: "manual",
+        description: j.description,
+        currency: j.currency,
+        fxRate: j.fxRate,
+        lines: j.lines.filter((l) => l.debit > 0 || l.credit > 0),
+      };
+      const journals = j.id
+        ? data.journals.map((x) => (x.id === j.id ? entry : x))
+        : [...data.journals, entry];
+      await persist({ ...data, journals });
+      return entry;
+    },
+    [data, persist],
+  );
+
+  const deleteJournal = useCallback(
+    async (id: string) => {
+      const target = data.journals.find((j) => j.id === id);
+      if (!target || target.refType !== "manual")
+        throw new Error("Only manual journal entries can be deleted");
+      await persist({
+        ...data,
+        journals: data.journals.filter((j) => j.id !== id),
+      });
+    },
+    [data, persist],
+  );
+
   const updateSettings = useCallback(
     async (s: Partial<Settings>) => {
       await persist({ ...data, settings: { ...data.settings, ...s } });
@@ -341,6 +397,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteInvoice,
       convertProforma,
       recordPayment,
+      saveJournal,
+      deleteJournal,
       updateSettings,
       resetData,
       paid,
@@ -356,6 +414,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteInvoice,
       convertProforma,
       recordPayment,
+      saveJournal,
+      deleteJournal,
       updateSettings,
       resetData,
       paid,

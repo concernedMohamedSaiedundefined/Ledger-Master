@@ -245,6 +245,57 @@ export function agingFor(
   return result;
 }
 
+export interface LedgerRow {
+  date: string;
+  description: string;
+  refType: JournalEntry["refType"];
+  refId?: string;
+  journalId: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export function ledgerFor(
+  accountId: string,
+  data: AppData,
+  opts?: { from?: string; to?: string },
+): { rows: LedgerRow[]; totals: { debit: number; credit: number; balance: number } } {
+  const account = data.accounts.find((a) => a.id === accountId);
+  const rows: LedgerRow[] = [];
+  const sorted = [...data.journals].sort((a, b) =>
+    a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
+  );
+  let balance = 0;
+  // For asset/expense, debit increases balance. For liability/equity/revenue, credit increases.
+  const debitNature =
+    account?.type === "asset" || account?.type === "expense";
+  let totalDebit = 0;
+  let totalCredit = 0;
+  for (const j of sorted) {
+    if (opts?.from && j.date < opts.from) continue;
+    if (opts?.to && j.date > opts.to) continue;
+    for (const l of j.lines) {
+      if (l.accountId !== accountId) continue;
+      const delta = debitNature ? l.debit - l.credit : l.credit - l.debit;
+      balance += delta;
+      totalDebit += l.debit;
+      totalCredit += l.credit;
+      rows.push({
+        date: j.date,
+        description: j.description,
+        refType: j.refType,
+        refId: j.refId,
+        journalId: j.id,
+        debit: l.debit,
+        credit: l.credit,
+        balance,
+      });
+    }
+  }
+  return { rows, totals: { debit: totalDebit, credit: totalCredit, balance } };
+}
+
 export function trialBalance(data: AppData): {
   account: Account;
   debit: number;
